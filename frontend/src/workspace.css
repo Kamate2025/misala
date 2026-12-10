@@ -53,7 +53,7 @@ button:disabled { opacity: .65; cursor: wait; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .prose { white-space: pre-wrap; overflow-wrap: anywhere; }
 .notice, .flash { padding: .7rem 1rem; border-left: 3px solid var(--teal); background: var(--ink-soft); }
-.error { border-color: var(--clay); color: #ffd2c6; }
+.error { border-color: var(--clay); color: #9e3526; }
 .flash { max-width: 640px; margin: 1rem auto; }
 .footer__links { display: flex; flex-wrap: wrap; gap: 1rem; }
 .demo-label { color: var(--gold); margin: 0 0 1rem; }

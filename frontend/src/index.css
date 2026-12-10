@@ -1,19 +1,19 @@
 :root {
-  --ink: #151a16;
-  --ink-soft: #1d251f;
-  --paper: #efe8d8;
-  --paper-dim: #cdc6b4;
-  --gold: #d4a24c;
+  --ink: #f7f8f3;
+  --ink-soft: #ffffff;
+  --paper: #132f29;
+  --paper-dim: #405850;
+  --gold: #115c4b;
   --teal: #3f8a76;
   --clay: #c06a44;
-  --stone: #9ca79a;
-  --line: rgba(239, 232, 216, 0.14);
+  --stone: #52655c;
+  --line: #cbd7cd;
 
   --font-body: 'Roboto', system-ui, sans-serif;
   --font-display: var(--font-body);
   --font-mono: var(--font-body);
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 * {

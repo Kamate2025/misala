@@ -21,15 +21,22 @@ services:
       - "127.0.0.1:8025:8025"
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
   backend:
     build: ./backend
-    environment:
+    image: misala-stage12-backend
+    environment: &django_environment
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the root .env}
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: misala_stage12_local
       DB_USER: misala_local
       DB_PASSWORD: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD in the root .env}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      MISALA_LOCAL_TOOLS: "yes"
       MIGRATE_LOCAL_DB: "yes"
       PUBLIC_ORIGIN: http://localhost:8014
       EMAIL_HOST: mail
@@ -42,6 +49,29 @@ services:
       mail:
         condition: service_started
     expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  worker:
+    image: misala-stage12-backend
+    environment: *django_environment
+    entrypoint: ["celery", "-A", "config", "worker", "--concurrency=2", "--loglevel=WARNING"]
+    depends_on: &task_dependencies
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  scheduler:
+    image: misala-stage12-backend
+    environment: *django_environment
+    entrypoint: ["celery", "-A", "config", "beat", "--schedule=/tmp/misala-beat", "--loglevel=WARNING"]
+    depends_on: *task_dependencies
     restart: unless-stopped
 
   frontend:

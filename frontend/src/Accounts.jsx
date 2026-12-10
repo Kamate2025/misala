@@ -28,9 +28,10 @@ export function AccountPage({ mode }) {
       const result = await api('/auth/' + paths[mode] + '/', { method: 'POST', data })
       if (mode === 'login') {
         setUser(result.user)
-        navigate(dashboardFor(result.user), { replace: true })
+        const from = location.state?.from
+        navigate(from ? from.pathname + from.search + from.hash : dashboardFor(result.user), { replace: true })
       } else if (mode === 'register' || mode === 'reset') {
-        navigate('/sign-in', { replace: true, state: { message: result.detail } })
+        navigate('/sign-in', { replace: true, state: { message: result.detail, from: location.state?.from } })
       } else setMessage(result.detail)
     } catch (err) {
       setError(err.message)
@@ -64,7 +65,9 @@ export function AccountPage({ mode }) {
         {mode === 'forgot' ? 'Send reset link' : titles[mode]}
       </button>
     </form>
-    <div className="actions">{mode === 'login' ? <Link to="/register">Create Account</Link> : <Link to="/sign-in">Sign In</Link>}</div>
+    <div className="actions">{mode === 'login'
+      ? <Link to="/register" state={location.state}>Create Account</Link>
+      : <Link to="/sign-in" state={location.state}>Sign In</Link>}</div>
   </Page>
 }
 
@@ -79,6 +82,7 @@ export function Dashboard({ admin = false }) {
         <Link to="/manage/sources">Source registry</Link><Link to="/manage/categories">Categories</Link>
       </>}
       <Link to="/opportunities">Browse Opportunities</Link>
+      {!admin && <><Link to="/profile">My CV / Profile</Link><Link to="/alerts">Email Alerts</Link></>}
       {user.is_staff && <a href="/admin/">Django admin</a>}
     </div>
   </Page>
