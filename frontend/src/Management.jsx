@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, useResource } from './api'
 import { Field, Notice, Page, Pagination, Resource } from './ui'
@@ -7,7 +7,7 @@ const home = ['/manage', 'Admin dashboard']
 const statuses = { draft: 'Draft', pending_review: 'Pending review', published: 'Published', rejected: 'Rejected', expired: 'Expired' }
 const actions = { submit: 'Submit for review', approve: 'Approve and publish', reject: 'Reject',
   revise: 'Return to draft', expire: 'Expire listing', publish: 'Publish listing' }
-const kinds = { website: 'Official website', rss: 'RSS feed', api: 'Authorized API', facebook: 'Facebook', linkedin: 'LinkedIn' }
+const kinds = { website: 'Official website', rss: 'RSS / Atom feed', api: 'Authorized API', facebook: 'Facebook', linkedin: 'LinkedIn' }
 const editPath = id => '/manage/opportunities/' + id
 
 export function Categories() {
@@ -38,14 +38,22 @@ export function Categories() {
 function SourceForm({ source, onSave, cancel }) {
   const [kind, setKind] = useState(source?.kind || 'website')
   const [method, setMethod] = useState(source?.method || 'manual')
+  const categories = useResource('/manage/categories/')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const social = kind === 'facebook' || kind === 'linkedin'
+  const automatedAvailable = kind === 'rss' && !social
+  function changeKind(value) {
+    setKind(value)
+    if (value !== 'rss') setMethod('manual')
+  }
   async function save(event) {
     event.preventDefault()
     const data = Object.fromEntries(new FormData(event.currentTarget))
-    data.kind = kind; data.method = social ? 'manual' : method
+    data.kind = kind; data.method = automatedAvailable ? method : 'manual'
     data.enabled = !!data.enabled; data.review_required = !!data.review_required
+    data.schedule_enabled = automatedAvailable && method === 'automated' && !!data.schedule_enabled
+    data.default_category ||= null
     setBusy(true); setError('')
     try {
       const path = source ? '/manage/sources/' + source.id + '/' : '/manage/sources/'
@@ -57,18 +65,69 @@ function SourceForm({ source, onSave, cancel }) {
     <h2>{source ? 'Edit source' : 'Add source'}</h2>
     <Field label="Source name" name="name" defaultValue={source?.name} maxLength={180} required />
     <Field label="Source URL" name="url" type="url" defaultValue={source?.url} required />
-    <Field label="Source type"><select value={kind} onChange={e => setKind(e.target.value)}>
+    <Field label="Source type"><select value={kind} onChange={e => changeKind(e.target.value)}>
       {Object.entries(kinds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
     </select></Field>
-    <Field label="Collection method"><select value={social ? 'manual' : method} disabled={social} onChange={e => setMethod(e.target.value)}>
-      <option value="manual">Manual discovery</option><option value="automated">Automated collection (planned)</option>
+    <Field label="Collection method"><select value={automatedAvailable ? method : 'manual'} disabled={!automatedAvailable} onChange={e => setMethod(e.target.value)}>
+      <option value="manual">Manual discovery</option><option value="automated">Automated RSS import</option>
     </select></Field>
+    {automatedAvailable && method === 'automated' && <>
+      <label><input type="checkbox" name="schedule_enabled" defaultChecked={source?.schedule_enabled ?? false} /> Schedule imports every six hours</label>
+      <Field label="Default opportunity category"><select name="default_category" defaultValue={source?.default_category || ''}>
+        <option value="">No default category</option>{(categories.data || []).map(category =>
+          <option key={category.id} value={category.id}>{category.name}</option>)}
+      </select></Field>
+    </>}
     <label><input type="checkbox" name="enabled" defaultChecked={source?.enabled ?? true} /> Enabled</label>
     <label><input type="checkbox" name="review_required" defaultChecked={source?.review_required ?? true} /> Require review before publication</label>
     <Notice error={error} />
     <div className="actions"><button className="btn btn--gold" disabled={busy}>Save source</button>
       <button type="button" onClick={cancel}>Cancel</button></div>
   </form>
+}
+
+function SourceRuns({ source }) {
+  const state = useResource(`/manage/sources/${source.id}/runs/`)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const latest = state.data?.runs?.[0]
+  const running = latest && ['queued', 'running'].includes(latest.status)
+
+  useEffect(() => {
+    if (!running) return
+    const timer = setTimeout(state.reload, 2500)
+    return () => clearTimeout(timer)
+  }, [running, state.reload])
+
+  async function run() {
+    setBusy(true)
+    setError('')
+    try {
+      await api(`/manage/sources/${source.id}/runs/`, { method: 'POST' })
+      state.reload()
+    } catch (err) {
+      setError(err.message)
+      state.reload()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!source.adapter) return <p>Manual discovery only; no scheduled import adapter is available.</p>
+  return <section className="source-runs">
+    <div className="actions"><button disabled={busy || running} onClick={run}>Run Import</button>
+      {source.schedule_enabled && <span>Scheduled every six hours</span>}</div>
+    <Notice error={error} />
+    <Resource state={state}>{data => <>
+      {data.runs.map(item => <article key={item.id}>
+        <strong>{item.status === 'completed' ? 'Completed' : item.status === 'running' ? 'Running' : item.status === 'queued' ? 'Queued' : 'Failed'}</strong>
+        <span> · {item.finished_at ? new Date(item.finished_at).toLocaleString() : new Date(item.requested_at).toLocaleString()}</span>
+        <p>New {item.new} · Updated {item.updated} · Skipped {item.skipped} · Failed {item.failed}</p>
+        {item.message && <p>{item.message}</p>}
+      </article>)}
+      {!data.runs.length && <p>No import runs yet.</p>}
+    </>}</Resource>
+  </section>
 }
 
 export function Sources() {
@@ -80,11 +139,13 @@ export function Sources() {
       : <button className="btn btn--gold" onClick={() => setEditing({})}>Add source</button>}
     <Resource state={sources}>{items => items.length ? <ul className="record-list">
       {items.map(source => <li key={source.id}><div><strong>{source.name}</strong>
-        <p>{kinds[source.kind]} · {source.method === 'manual' ? 'Manual discovery' : 'Automation planned'} · {source.enabled ? 'Enabled' : 'Disabled'}
+        <p>{kinds[source.kind]} · {source.method === 'manual' ? 'Manual discovery' : source.adapter || 'No working adapter'} · {source.enabled ? 'Enabled' : 'Disabled'}
           {' · '}{source.review_required ? 'Review required' : 'Direct publication allowed'}</p>
         <a href={source.url} target="_blank" rel="noreferrer">Source website</a></div>
         <button onClick={() => setEditing(source)}>Edit source</button></li>)}
     </ul> : <p>No sources yet.</p>}</Resource>
+    <Resource state={sources}>{items => items.filter(source => source.adapter).map(source =>
+      <article className="panel" key={source.id}><h2>{source.name} imports</h2><SourceRuns source={source} /></article>)}</Resource>
   </Page>
 }
 
@@ -135,7 +196,7 @@ function ListingForm({ row = {}, onSave }) {
         </select></Field>
       </div>
       <Field label="Description"><textarea name="description" rows={6} defaultValue={row.description} required /></Field>
-      <Field label="Official application URL" type="url" name="application_url" defaultValue={row.application_url} required />
+      <Field label="Verified official Apply URL" type="url" name="application_url" defaultValue={row.application_url} required />
       <Field label="Original announcement URL (optional)" type="url" name="announcement_url" defaultValue={row.announcement_url} />
       <Field label="Curated source (optional)"><select name="source" defaultValue={row.source || ''}>
         <option value="">Manual entry without a source</option>{registry.filter(s => s.enabled || s.id === row.source).map(s =>

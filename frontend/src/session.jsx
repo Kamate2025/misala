@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { api } from './api'
 
 const SessionContext = createContext(null)
@@ -22,9 +22,10 @@ export function SessionProvider({ children }) {
 
 export function Access({ admin = false }) {
   const { user, loading, error } = useSession()
+  const location = useLocation()
   if (loading) return <main className="workspace">Restoring your session…</main>
   if (error) return <main className="workspace" role="alert">Could not restore your session. <button onClick={() => window.location.reload()}>Retry</button></main>
-  if (!user) return <Navigate to="/sign-in" replace />
+  if (!user) return <Navigate to="/sign-in" replace state={{ from: location }} />
   if (admin && user.role !== 'admin') return <main className="workspace"><h1>Access denied</h1>
     <p>This area requires catalogue administration access.</p><a href="/dashboard">My dashboard</a></main>
   return <Outlet />

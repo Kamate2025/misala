@@ -27,7 +27,7 @@ SECURE_REFERRER_POLICY = "same-origin"
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
-    "rest_framework", "apps.core", "apps.accounts", "apps.opportunities",
+    "rest_framework", "apps.core", "apps.accounts", "apps.opportunities", "apps.profiles", "apps.alerts",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -96,4 +96,17 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+}
+
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TIMEZONE = TIME_ZONE
+MISALA_LOCAL_TOOLS = local and os.getenv("MISALA_LOCAL_TOOLS") == "yes"
+CELERY_BEAT_SCHEDULE = {
+    "process-cvs": {"task": "apps.profiles.tasks.dispatch_documents", "schedule": 10.0},
+    "schedule-opportunity-imports": {"task": "apps.opportunities.tasks.schedule_sources", "schedule": 1800.0},
+    "dispatch-opportunity-imports": {"task": "apps.opportunities.tasks.dispatch_imports", "schedule": 20.0},
+    "dispatch-alert-digests": {"task": "apps.alerts.tasks.dispatch_digests", "schedule": 60.0},
 }

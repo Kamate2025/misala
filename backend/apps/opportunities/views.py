@@ -102,7 +102,7 @@ class EditorialDetail(generics.RetrieveUpdateAPIView):
             return Response({"detail": "Return this listing to draft before editing."}, status=409)
         serializer = self.get_serializer(item, data=request.data, partial=kwargs.get("partial", False))
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        serializer.save(import_managed=False)
         return Response(serializer.data)
 
 

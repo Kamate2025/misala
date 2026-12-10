@@ -3,23 +3,16 @@ import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from 're
 import './App.css'
 import './workspace.css'
 import Nav from './components/Nav'
-import Hero from './components/Hero'
-import Ticker from './components/Ticker'
-import HowItWorks from './components/HowItWorks'
-import TwoSides from './components/TwoSides'
-import WhyItLasts from './components/WhyItLasts'
-import Opportunities from './components/Opportunities'
+import Welcome from './Welcome'
 import Footer from './components/Footer'
 import { AccountPage, Dashboard } from './Accounts'
 import { Catalogue, PublicDetail } from './Catalogue'
 import { Categories, EditorialDetail, ManagementList, NewListing, Sources } from './Management'
 import { Access, dashboardFor, SessionProvider, useSession } from './session'
+import { ProfileEditor, ProfileHome, Preview } from './Profile'
+import { AlertPreferences, Unsubscribe } from './Alerts'
 import { api } from './api'
 import { Notice, Page } from './ui'
-
-function Welcome() {
-  return <main><Hero /><Ticker /><HowItWorks /><TwoSides /><WhyItLasts /><Opportunities /></main>
-}
 
 function AccountLinks() {
   const { user, loading, setUser } = useSession()
@@ -61,6 +54,14 @@ function Site() {
       <Route path="/forgot-password" element={<AccountPage key="forgot" mode="forgot" />} />
       <Route path="/reset-password" element={<AccountPage key="reset" mode="reset" />} />
       <Route element={<Access />}><Route path="/dashboard" element={<Dashboard />} /></Route>
+      <Route element={<Access />}>
+        <Route path="/profile" element={<ProfileHome />} />
+        <Route path="/profile/edit" element={<ProfileEditor />} />
+        <Route path="/profile/review" element={<ProfileEditor review />} />
+        <Route path="/profile/preview" element={<Preview />} />
+        <Route path="/alerts" element={<AlertPreferences />} />
+      </Route>
+      <Route path="/unsubscribe" element={<Unsubscribe />} />
       <Route element={<Access admin />}>
         <Route path="/manage" element={<Dashboard admin />} />
         <Route path="/manage/opportunities" element={<ManagementList />} />
