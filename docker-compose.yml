@@ -1,25 +1,55 @@
+name: misala-stage12
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: misala_stage12_local
+      POSTGRES_USER: misala_local
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD in the root .env}
+    volumes:
+      - stage12_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U misala_local -d misala_stage12_local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
   backend:
     build: ./backend
-    env_file:
-      - ./backend/.env
     environment:
-      # Points Django's sqlite DB at the named volume below so data
-      # survives `docker compose down` (but not `docker compose down -v`).
-      SQLITE_PATH: /app/data/db.sqlite3
-    volumes:
-      - sqlite_data:/app/data
-    expose:
-      - "8000"
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the root .env}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: misala_stage12_local
+      DB_USER: misala_local
+      DB_PASSWORD: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD in the root .env}
+      MIGRATE_LOCAL_DB: "yes"
+      PUBLIC_ORIGIN: http://localhost:8014
+      EMAIL_HOST: mail
+      EMAIL_PORT: 1025
+      EMAIL_USE_TLS: "false"
+      DEFAULT_FROM_EMAIL: MISALA <noreply@misala.localhost>
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    expose: ["8000"]
     restart: unless-stopped
 
   frontend:
     build: ./frontend
-    depends_on:
-      - backend
+    depends_on: [backend]
     ports:
-      - "8014:80"
+      - "127.0.0.1:8014:80"
     restart: unless-stopped
 
 volumes:
-  sqlite_data:
+  stage12_pgdata:

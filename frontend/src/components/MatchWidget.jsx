@@ -68,8 +68,9 @@ export default function MatchWidget() {
       className={`match-widget${visible ? ' is-visible' : ''}`}
       ref={ref}
       role="img"
-      aria-label="Diagram: MISALA profile matched to an internship, a scholarship, and a training, with match scores of 96, 87, and 72 percent"
+      aria-label="Demo match scores: MISALA profile matched to an internship, a scholarship, and a training, with match scores of 96, 87, and 72 percent"
     >
+      <p className="demo-label">Demo match scores</p>
       <svg
         className="match-widget__lines"
         viewBox="0 0 420 300"

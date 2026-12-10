@@ -1,7 +1,7 @@
-export default function Nav() {
+export default function Nav({ accountLinks }) {
   return (
     <header className="nav">
-      <a href="#top" className="nav__brand">
+      <a href="/#top" className="nav__brand">
         <span className="nav__mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22">
             <circle cx="7" cy="12" r="2.4" fill="var(--paper)" />
@@ -29,20 +29,13 @@ export default function Nav() {
       </a>
 
       <nav className="nav__links">
-        <a href="#how">How it works</a>
-        <a href="#opportunities">Opportunities</a>
-        <a href="#employers">Employers</a>
-        <a href="#mission">Mission</a>
+        <a href="/#how">How it works</a>
+        <a href="/opportunities">Browse Opportunities</a>
+        <a href="/#employers">Employers</a>
+        <a href="/#mission">Mission</a>
       </nav>
 
-      <div className="nav__cta">
-        <a href="#" className="btn btn--ghost">
-          Log in
-        </a>
-        <a href="#hero" className="btn btn--gold">
-          Join MISALA
-        </a>
-      </div>
+      <div className="nav__cta">{accountLinks}</div>
     </header>
   )
 }

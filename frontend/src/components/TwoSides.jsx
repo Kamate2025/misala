@@ -32,7 +32,7 @@ export default function TwoSides() {
         <div className="rank-table">
           <div className="rank-table__head">
             <span>Candidate</span>
-            <span>Match</span>
+            <span>Demo match score</span>
           </div>
           {CANDIDATES.map((c) => (
             <div className="rank-table__row" key={c.name}>

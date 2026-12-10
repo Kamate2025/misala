@@ -19,8 +19,8 @@ export default function Hero() {
         </p>
 
         <div className="hero__actions">
-          <a href="#how" className="btn btn--gold">
-            Get Started
+          <a href="/opportunities" className="btn btn--gold">
+            Browse Opportunities
           </a>
 
           <a href="#employers" className="btn btn--outline">
@@ -29,7 +29,7 @@ export default function Hero() {
         </div>
 
         <p className="hero__hint">
-          One profile. Thousands of opportunities. Personalized by AI.
+          Browse without an account. Create one for personalized features as they roll out.
         </p>
       </div>
 

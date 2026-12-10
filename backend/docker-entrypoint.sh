@@ -1,14 +1,11 @@
 #!/bin/sh
-set -e
-
-# Make sure the sqlite volume's directory exists (SQLITE_PATH may point
-# into a mounted, otherwise-empty named volume on first run).
-mkdir -p "$(dirname "${SQLITE_PATH:-/app/data/db.sqlite3}")"
-
-echo "Applying database migrations..."
-python manage.py migrate --noinput
-
-echo "Collecting static files..."
+set -eu
+if [ "${MIGRATE_LOCAL_DB:-}" = "yes" ]; then
+    if [ "$DB_HOST" != "db" ] || [ "$DB_NAME" != "misala_stage12_local" ]; then
+        echo "Local migrations require the Stage 1/2 Compose database." >&2
+        exit 1
+    fi
+    python manage.py migrate --noinput
+fi
 python manage.py collectstatic --noinput
-
 exec "$@"

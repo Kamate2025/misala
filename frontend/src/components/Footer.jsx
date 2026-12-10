@@ -10,10 +10,10 @@ export default function Footer() {
         </div>
 
         <div className="footer__links">
-          <a href="#how">How it works</a>
-          <a href="#opportunities">Opportunities</a>
-          <a href="#employers">Employers</a>
-          <a href="#mission">Our Mission</a>
+          <a href="/#how">How it works</a>
+          <a href="/#opportunities">Opportunities</a>
+          <a href="/#employers">Employers</a>
+          <a href="/#mission">Our Mission</a>
         </div>
       </div>
 
