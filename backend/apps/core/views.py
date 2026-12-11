@@ -13,14 +13,10 @@ def health(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def homepage_stats(request):
-    """Preserve the welcome page metadata contract and its illustrative stats."""
+    """Return homepage metadata without claiming unsupported platform statistics."""
     data = {
         "platform": "MISALA",
-        "tagline": "Your professional operating system for Africa's opportunities.",
-        "stats": [
-            {"label": "Opportunity types matched", "value": "8+"},
-            {"label": "Focus markets", "value": "Uganda & DRC"},
-            {"label": "Model", "value": "Portfolio \u2192 AI Match \u2192 Career Growth"},
-        ],
+        "tagline": "Discover opportunities, prepare your CV, and receive email alerts.",
+        "stats": [],
     }
     return Response(data)
