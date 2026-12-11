@@ -1,4 +1,5 @@
 import json
+import logging
 import subprocess
 import sys
 from datetime import timedelta
@@ -10,6 +11,7 @@ from django.utils import timezone
 
 from .models import Document
 
+logger = logging.getLogger(__name__)
 
 @shared_task(ignore_result=True)
 def dispatch_documents():
@@ -32,10 +34,23 @@ def parse_document(pk, attempt):
     try:
         result = subprocess.run(
             [sys.executable, "-m", "apps.profiles.extract", data[0]], input=bytes(data[1]),
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=25, check=True,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=25, check=False,
         )
         output = json.loads(result.stdout)
-    except (subprocess.SubprocessError, ValueError, OSError):
-        rows.update(status="failed")
+    except subprocess.TimeoutExpired:
+        rows.update(status="failed", failure_code="time_limit")
         return
-    rows.update(status="ready", extracted=output["fields"], locators=output["locators"])
+    except (OSError, ValueError, TypeError):
+        logger.exception("CV extraction could not start or return valid data.")
+        rows.update(status="failed", failure_code="processing_error")
+        return
+    if result.returncode or not isinstance(output, dict) or not isinstance(output.get("fields"), dict):
+        code = output.get("error") if isinstance(output, dict) else ""
+        if code != "unreadable_document":
+            code = "unreadable_document"
+        rows.update(status="failed", failure_code=code)
+        return
+    if not isinstance(output.get("locators"), dict):
+        rows.update(status="failed", failure_code="unreadable_document")
+        return
+    rows.update(status="ready", failure_code="", extracted=output["fields"], locators=output["locators"])

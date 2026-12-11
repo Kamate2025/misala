@@ -50,7 +50,7 @@ export function AccountPage({ mode }) {
   const register = mode === 'register'
   const reset = mode === 'reset'
   return <Page title={titles[mode]} narrow>
-    {register && <p>Browse opportunities today. Your account will unlock personalized features as they roll out.</p>}
+    {register && <p>Browse opportunities today, then build your profile to receive personalized recommendations.</p>}
     {mode === 'forgot' && <p>Enter your account email to request a password reset link.</p>}
     <Notice error={error || sessionError}>{message}</Notice>
     <form className="panel form" onSubmit={submit}>

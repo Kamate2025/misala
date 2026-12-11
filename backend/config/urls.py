@@ -10,4 +10,5 @@ urlpatterns = [
     path("api/", include("apps.profiles.urls")),
     path("api/", include("apps.alerts.urls")),
     path("api/", include("apps.opportunities.urls")),
+    path("api/", include("apps.matching.urls")),
 ]

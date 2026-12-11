@@ -1,4 +1,6 @@
 import os
+import json
+import math
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -27,7 +29,7 @@ SECURE_REFERRER_POLICY = "same-origin"
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
-    "rest_framework", "apps.core", "apps.accounts", "apps.opportunities", "apps.profiles", "apps.alerts",
+    "rest_framework", "apps.core", "apps.accounts", "apps.opportunities", "apps.profiles", "apps.matching", "apps.alerts",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -104,6 +106,40 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TIMEZONE = TIME_ZONE
 MISALA_LOCAL_TOOLS = local and os.getenv("MISALA_LOCAL_TOOLS") == "yes"
+MATCH_EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
+
+
+def match_score_weights():
+    default = {
+        "skills": 25,
+        "education": 15,
+        "experience": 15,
+        "semantic": 25,
+        "location": 10,
+        "interests": 10,
+    }
+    configured = os.getenv("MISALA_MATCH_SCORE_WEIGHTS")
+    if not configured:
+        return default
+    try:
+        weights = json.loads(configured)
+    except json.JSONDecodeError as exc:
+        raise ImproperlyConfigured("MISALA_MATCH_SCORE_WEIGHTS must be a JSON object.") from exc
+    if (
+        not isinstance(weights, dict)
+        or set(weights) != set(default)
+        or any(
+            isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(value) or value < 0
+            for value in weights.values()
+        )
+        or not sum(weights.values())
+    ):
+        raise ImproperlyConfigured("MISALA_MATCH_SCORE_WEIGHTS must define non-negative weights for all matching factors.")
+    return weights
+
+
+MATCH_SCORE_WEIGHTS = match_score_weights()
 CELERY_BEAT_SCHEDULE = {
     "process-cvs": {"task": "apps.profiles.tasks.dispatch_documents", "schedule": 10.0},
     "schedule-opportunity-imports": {"task": "apps.opportunities.tasks.schedule_sources", "schedule": 1800.0},

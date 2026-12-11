@@ -7,3 +7,4 @@ celery[redis]==5.7.0
 defusedxml==0.7.1
 urllib3==2.8.0
 pypdf==7.3.1
+fastembed==0.9.1

@@ -10,9 +10,41 @@ class Profile(models.Model):
     sections = models.JSONField(default=dict)
     revision = models.PositiveIntegerField(default=0)
 
+    def completion(self):
+        sections = self.sections
+        checks = (
+            ("professional", "Professional details", bool(
+                sections.get("full_name") or sections.get("headline") or sections.get("summary")
+            )),
+            ("location", "Location", bool(sections.get("location") or sections.get("country"))),
+            ("education", "Education", bool(sections.get("education") or sections.get("no_education"))),
+            ("experience", "Experience", bool(sections.get("experience") or sections.get("no_experience"))),
+            ("skills", "Skills", bool(sections.get("skills"))),
+            ("interests", "Career interests", bool(
+                sections.get("career_interests") or sections.get("interests") or self.categories.exists()
+            )),
+            ("cv", "CV", self.documents.filter(slot="active").exists()),
+        )
+        completed = [label for _, label, is_complete in checks if is_complete]
+        missing = [{"key": key, "label": label} for key, label, is_complete in checks if not is_complete]
+        return {
+            "completed": len(completed),
+            "total": len(checks),
+            "completed_sections": completed,
+            "missing_sections": missing,
+            "complete": not missing,
+        }
+
     def is_complete(self):
-        return bool(self.sections.get("country") and self.categories.exists()
-                    and (self.sections.get("skills") or self.sections.get("interests")))
+        return self.completion()["complete"]
+
+    def has_matchable_data(self):
+        sections = self.sections
+        return bool(
+            sections.get("skills") or sections.get("career_interests") or sections.get("interests")
+            or sections.get("headline") or sections.get("summary") or sections.get("education")
+            or sections.get("experience") or self.categories.exists()
+        )
 
 
 class ProfileRevision(models.Model):
@@ -38,6 +70,7 @@ class Document(models.Model):
     extracted = models.JSONField(default=dict)
     locators = models.JSONField(default=dict)
     confirmed = models.JSONField(default=dict)
+    failure_code = models.CharField(max_length=40, blank=True)
     attempt = models.PositiveIntegerField(default=1)
     queued_at = models.DateTimeField(null=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)
