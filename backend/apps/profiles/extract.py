@@ -54,7 +54,17 @@ HEADINGS = {
     "education": "education", "qualifications": "education", "work experience": "experience",
     "professional experience": "experience", "experience": "experience",
     "summary": "summary", "profile": "summary", "professional summary": "summary",
+    "full name": "full_name", "name": "full_name",
+    "professional headline": "headline", "headline": "headline",
+    "location": "location", "city": "location",
+    "career interests": "career_interests", "career objective": "career_interests",
+    "certifications": "certifications", "certificates": "certifications",
+    "training": "training", "courses": "training",
+    "projects": "projects", "volunteering": "volunteering",
+    "volunteer experience": "volunteering", "achievements": "achievements",
 }
+
+ENTRY_SECTIONS = {"education", "experience", "certifications", "training", "projects", "volunteering"}
 
 
 def extract(data, kind):
@@ -78,15 +88,35 @@ def extract(data, kind):
             refs = locations.setdefault(section, [])
             if locator not in refs and len(refs) < 50:
                 refs.append(locator)
-            if section == "country":
+            if section in ("country", "location", "full_name", "headline"):
                 fields[section] = line[:100]
                 section = None
             elif section == "summary":
                 fields[section] = (fields.get(section, "") + " " + line).strip()[:4000]
-            elif section in ("education", "experience"):
+            elif section in ENTRY_SECTIONS:
                 items = fields.setdefault(section, [])
                 if len(items) < 40:
-                    items.append({"title": line[:240], "organization": "", "dates": "", "details": line[240:2240]})
+                    item = {
+                        "title": line[:240], "organization": "", "dates": "",
+                        "details": line[240:2240], "start_date": "", "end_date": "",
+                    }
+                    if section == "education":
+                        item.update({"field_of_study": "", "level": "", "achievements": []})
+                        lower = line.lower()
+                        for keyword, level in (
+                            ("doctorate", "doctorate"), ("ph.d", "doctorate"),
+                            ("master", "masters"), ("bachelor", "bachelors"),
+                            ("diploma", "diploma"), ("certificate", "certificate"),
+                        ):
+                            if keyword in lower:
+                                item["level"] = level
+                                break
+                    if section == "experience":
+                        item.update({"employment_type": "", "years": None})
+                        years = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:years?|yrs?)\b", line, re.I)
+                        if years and "experience" in line.lower():
+                            item["years"] = float(years.group(1))
+                    items.append(item)
             else:
                 items = fields.setdefault(section, [])
                 for term in re.split(r"[,;•|]", line):
@@ -113,4 +143,5 @@ if __name__ == "__main__":
             raise ValueError()
         print(json.dumps(extract(content, kind)))
     except Exception:
+        print(json.dumps({"error": "unreadable_document"}))
         sys.exit(1)

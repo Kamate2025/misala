@@ -7,22 +7,28 @@ and CV, and receive email alerts. It is a Kamate Group Ltd product.
 
 - Public opportunity catalogue with search, category and location filters.
 - Email-based registration, sign-in, password recovery, and role-based access.
-- Private profile and CV editor, upload review, preview, and download.
+- Structured private profile and CV editor, local PDF/DOCX extraction, upload
+  review, preview, and owner-only download.
+- Personalized opportunity rankings with separate eligibility and relevance
+  results, profile feedback, and cited, evidence-based explanations.
 - Admin-managed opportunity listings, source registry, and moderation queue.
 - Category and location preferences for daily email digests.
 - Responsive public homepage and collapsible account/admin dashboards.
 
-Personalized matching, saved opportunities, and Ask MISALA are planned but not
-currently available. The homepage and dashboards identify these as upcoming
-features; they do not display fabricated match scores or platform statistics.
+Saved opportunities and conversational Ask MISALA remain planned features.
+Matching explanations use local retrieval and deterministic templates; they do
+not send profile or CV information to an external AI provider.
 
 ## Stack and layout
 
 - **Frontend:** React 19, React Router, Vite, and CSS; nginx serves the build.
 - **Backend:** Django, Django REST Framework, PostgreSQL, and Celery.
+- **Local matching:** FastEmbed with the CPU-based BGE-small English embedding
+  model. The image build downloads public model weights; profile inference and
+  opportunity retrieval run locally, without pgvector or an external AI API.
 - **Local services:** Redis for Celery, Mailpit for email testing.
 - **Main code:** `frontend/src/` and `backend/apps/` (accounts, opportunities,
-  profiles, alerts, and core).
+  profiles, matching, alerts, and core).
 
 Uploaded CV contents are stored in the database, not exposed through a public
 media URL. Local Docker uses the persistent `stage12_pgdata` PostgreSQL volume.
@@ -60,6 +66,18 @@ docker compose exec backend python manage.py createsuperuser
 docker compose up -d --build
 ```
 
+For a local-only matching walkthrough, create clearly marked development
+listings with `docker compose exec backend python manage.py local_matching_demo`.
+Remove only those fixtures with `docker compose exec backend python manage.py
+local_matching_demo --cleanup`. Do not run these commands against production.
+
+Matching weights can be adjusted with `MISALA_MATCH_SCORE_WEIGHTS`, a JSON
+object with `skills`, `education`, `experience`, `semantic`, `location`, and
+`interests` numeric weights. The default is `25, 15, 15, 25, 10, 10`; factors
+without profile or listing evidence are excluded and remaining weights are
+normalized. Eligibility is evaluated separately and cannot be overridden by
+the relevance score.
+
 To develop the frontend with Vite, install the packages in `frontend/` and run
 `npm run dev`. The Compose frontend image runs `npm run build`.
 
@@ -69,6 +87,7 @@ To develop the frontend with Vite, install the packages in `frontend/` and run
 - `/opportunities` and `/opportunities/:id` — public catalogue and details.
 - `/register`, `/sign-in`, `/forgot-password` — account flows.
 - `/dashboard` — user workspace; `/manage` — catalogue administration.
+- `/dashboard/matched` — personalized recommendations and grounded explanations.
 - `/profile` and `/alerts` — CV/profile and email-alert preferences.
 
 Local-only utilities, including the synthetic RSS feed used for walkthroughs,

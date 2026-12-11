@@ -155,9 +155,9 @@ export default function Welcome() {
     <section id="matching" className="home-section future-section">
       <img src="/images/jobSeeker.webp" width="1198" height="996" alt="A job seeker using a laptop"
         loading="lazy" decoding="async" />
-      <div><p className="eyebrow">In development</p><h2>Personalized matching is coming</h2>
-        <p>MISALA is being prepared to compare qualifications, skills, experience, location and opportunity eligibility. Personalized rankings and match explanations are not available yet. You can use the catalogue filters today.</p>
-        <Link className="text-link" to="/opportunities">Browse current listings →</Link></div>
+      <div><p className="eyebrow">Personalized recommendations</p><h2>Find opportunities that fit your profile</h2>
+        <p>MISALA compares your saved profile with current listings, keeps explicit eligibility separate from relevance, and shows the evidence behind each recommendation. A fit score is not a probability of selection.</p>
+        <Link className="text-link" to="/dashboard/matched">View matched opportunities →</Link></div>
     </section>
 
     <section id="ask-misala" className="home-section assistant-section">
@@ -178,7 +178,7 @@ export default function Welcome() {
       <div className="section-heading"><div><p className="eyebrow">Helpful details</p><h2>Frequently asked questions</h2></div></div>
       <details><summary>Can I browse opportunities without an account?</summary><p>Yes. The public catalogue and listing details are open to everyone.</p></details>
       <details><summary>Do I need a CV to receive email alerts?</summary><p>No. Choose categories and locations in Email Alerts; a CV or completed profile is not required.</p></details>
-      <details><summary>Can MISALA match me to opportunities today?</summary><p>Personalized matching is still in development. You can search by keyword, category and location now.</p></details>
+      <details><summary>Can MISALA match me to opportunities today?</summary><p>Yes. Add profile details and open Matched Opportunities to see local recommendations with separate eligibility results and evidence. You can also browse the public catalogue without an account.</p></details>
       <details><summary>What happens to an uploaded CV?</summary><p>It is stored privately in your account. You can review extracted fields before confirming them and delete the upload later.</p></details>
       <details><summary>Does MISALA send SMS alerts or deadline reminders?</summary><p>Email digests are available. SMS alerts and deadline reminders are not currently supported.</p></details>
     </section>

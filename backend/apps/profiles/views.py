@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from .extract import LIMIT, check_container
 from .models import Document, Profile, ProfileRevision
+from .normalization import normalize_sections
 from .sections import ProfileInput
 
 
@@ -28,20 +29,22 @@ def snapshot(profile):
         if not doc:
             return None
         return {"id": doc.pk, "format": doc.format, "status": doc.status, "uploaded_at": doc.uploaded_at,
+                "failure_code": doc.failure_code,
                 "fields": doc.extracted if doc.slot == "candidate" else {},
                 "locators": doc.locators if doc.slot == "candidate" else {}}
 
-    complete = profile.is_complete()
+    completion = profile.completion()
     revision = profile.revisions.filter(number=profile.revision).first()
     return {"revision": profile.revision, "sections": profile.sections,
             "categories": list(profile.categories.values_list("id", flat=True)),
-            "complete": complete, "has_active_cv": bool(active), "eligible_for_matches": bool(active or complete),
+            "completion": completion, "complete": completion["complete"], "has_active_cv": bool(active),
+            "eligible_for_matches": profile.has_matchable_data(),
             "evidence": revision.origins if revision else {},
             "active": metadata(active), "candidate": metadata(candidate)}
 
 
 def save_revision(profile, data, document=None):
-    sections = data["sections"]
+    sections = normalize_sections(data["sections"])
     previous = profile.revisions.filter(number=profile.revision).first()
     origins = dict(previous.origins) if previous else {}
     accepted = set(data.get("accepted", []))
@@ -50,7 +53,7 @@ def save_revision(profile, data, document=None):
             raise ValidationError("Review and accept at least one non-empty extracted section.")
         document.confirmed = {k: sections[k] for k in accepted}
     for key, value in sections.items():
-        if document and key in accepted:
+        if document and key in accepted and value != profile.sections.get(key):
             origins[key] = {"source": "reviewed_upload", "document": str(document.pk),
                             "locations": document.locators.get(key, []), "version": profile.revision + 1}
         elif key not in origins or value != profile.sections.get(key):
@@ -62,10 +65,19 @@ def save_revision(profile, data, document=None):
     profile.categories.set(data["categories"])
     ProfileRevision.objects.create(profile=profile, number=profile.revision, sections=sections, origins=origins,
                                   categories=[{"id": c.pk, "name": c.name} for c in data["categories"]])
+    profile_id = profile.pk
+    transaction.on_commit(lambda: schedule_profile_matching(profile_id))
+
+
+def schedule_profile_matching(profile_id):
+    from apps.matching.services import queue_profile_refresh
+
+    queue_profile_refresh(profile_id)
 
 
 def forget_document_evidence(profile, document):
     evidence = str(document.pk)
+    evidence_changed = False
     for revision in profile.revisions.all():
         origins = dict(revision.origins)
         changed = False
@@ -76,6 +88,11 @@ def forget_document_evidence(profile, document):
         if changed:
             revision.origins = origins
             revision.save(update_fields=["origins"])
+            evidence_changed = True
+    if evidence_changed:
+        from apps.matching.models import OpportunityExplanation
+
+        OpportunityExplanation.objects.filter(match__profile=profile).delete()
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -139,7 +156,8 @@ class MyDocument(APIView):
             doc.attempt += 1
             doc.queued_at = None
             doc.status = "processing"
-            doc.save(update_fields=["attempt", "queued_at", "status"])
+            doc.failure_code = ""
+            doc.save(update_fields=["attempt", "queued_at", "status", "failure_code"])
             return Response(status=202)
         if request.data.get("action") != "confirm" or doc.status != "ready":
             raise ValidationError("This CV is not ready for confirmation.")

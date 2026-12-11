@@ -58,6 +58,33 @@ button:disabled { opacity: .65; cursor: wait; }
 .footer__links { display: flex; flex-wrap: wrap; gap: 1rem; }
 .demo-label { color: var(--gold); margin: 0 0 1rem; }
 [id] { scroll-margin-top: 6rem; }
+.match-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 1rem; }
+.match-grid .panel { margin: 0; }
+.match-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 1rem; align-items: end; margin-block: 1.5rem; }
+.match-filters .field { min-width: 0; }
+.match-card__top { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+.match-status { display: inline-flex; padding: .3rem .6rem; border: 1px solid var(--line); border-radius: 999px; font-size: .82rem; }
+.match-status--eligible { color: var(--teal); }
+.match-status--unknown { color: var(--gold); }
+.match-status--not_eligible { color: var(--clay); }
+.match-score { display: grid; justify-items: end; color: var(--gold); font-size: 1.4rem; white-space: nowrap; }
+.match-score small { color: var(--paper-dim); font-size: .72rem; font-weight: 500; }
+.match-card h2 { margin-top: 1rem; }
+.match-deadline, .match-reason, .match-count { color: var(--paper-dim); }
+.match-reason { font-size: .92rem; }
+.match-pagination { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-block: 2rem; }
+.match-pagination button:disabled { cursor: not-allowed; }
+.match-detail h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
+.match-evidence-list { list-style: none; padding: 0; }
+.match-evidence-list li { padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.match-evidence-list li p { margin-bottom: 0; color: var(--paper-dim); }
+.requirement-state { margin-left: .7rem; font-size: .82rem; text-transform: capitalize; }
+.requirement-state--met { color: var(--teal); }
+.requirement-state--missing { color: var(--clay); }
+.requirement-state--unknown { color: var(--gold); }
+.match-citation { padding-block: .75rem; border-bottom: 1px solid var(--line); }
+.match-citation h3 { margin-bottom: .4rem; }
+.match-citation a { display: inline-block; margin: .2rem .8rem .2rem 0; }
 @media (max-width: 600px) {
   .nav { padding: .8rem 1rem; gap: .5rem; flex-wrap: wrap; }
   .nav__cta { gap: .35rem; }

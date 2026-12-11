@@ -12,6 +12,7 @@ import { Access, dashboardFor, SessionProvider, useSession } from './session'
 import { ProfileEditor, ProfileHome, Preview } from './Profile'
 import { AlertPreferences, Unsubscribe } from './Alerts'
 import { AccountSettings, ComingSoon, DashboardOverview, DashboardShell } from './Dashboard'
+import { MatchedDetail, MatchedOpportunities } from './Matching'
 import { api } from './api'
 import { Notice, Page } from './ui'
 
@@ -59,7 +60,8 @@ function Site() {
       <Route element={<Access />}>
         <Route element={<DashboardShell />}>
           <Route path="/dashboard" element={<DashboardOverview />} />
-          <Route path="/dashboard/matched" element={<ComingSoon feature="Matched Opportunities" stage="Stage 5" />} />
+          <Route path="/dashboard/matched" element={<MatchedOpportunities />} />
+          <Route path="/dashboard/matched/:opportunityId" element={<MatchedDetail />} />
           <Route path="/dashboard/ask-misala" element={<ComingSoon feature="Ask MISALA" stage="Stage 8" />} />
           <Route path="/profile" element={<ProfileHome />} />
           <Route path="/profile/edit" element={<ProfileEditor />} />
